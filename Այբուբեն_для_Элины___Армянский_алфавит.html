@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Այբուբեն для Элины — Армянский алфавит</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+Armenian:wght@600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        hy: ['Noto Serif Armenian', 'serif']
+                    },
+                    colors: {
+                        skysoft: {
+                            50: '#f0f8ff',
+                            100: '#dff0ff',
+                            200: '#b8e0ff',
+                            300: '#7ac7ff',
+                            400: '#38a8ff',
+                            500: '#0f8ef2',
+                            600: '#0470cf',
+                            700: '#0559a6',
+                            800: '#094b88',
+                            900: '#0d3f70'
+                        },
+                        amberwarm: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            700: '#b45309',
+                            800: '#92400e'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        html, body {
+            overflow-x: hidden;
+            background: linear-gradient(180deg, #b9e1ff 0%, #e4f3ff 42%, #f7fbff 100%);
+            min-height: 100vh;
+            color: #0d3f70;
+        }
+
+        /* Плотный наклонный каллиграфический стиль по умолчанию */
+        .font-hy {
+            font-family: 'Noto Serif Armenian', serif;
+            font-weight: 800;
+            font-style: italic;
+            transform: skewX(-7deg);
+            display: inline-block;
+            letter-spacing: 0.01em;
+        }
+
+        /* Переключатель на прямой печатный режим */
+        body.print-mode .font-hy {
+            font-style: normal;
+            transform: none;
+            font-weight: 700;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(184, 224, 255, 0.85);
+            box-shadow: 0 10px 30px -12px rgba(13, 63, 112, 0.14);
+        }
+
+        .letter-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .letter-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 26px -10px rgba(15, 142, 242, 0.24);
+            border-color: #7ac7ff;
+        }
+
+        /* Сетка 6x6 + 3 по центру в последней строке */
+        .alphabet-grid {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+        @media (max-width: 1024px) {
+            .alphabet-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 520px) {
+            .alphabet-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.6rem;
+            }
+        }
+        .last-row-center {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.75rem;
+            max-width: 52%;
+            margin: 0 auto;
+            width: 100%;
+        }
+        @media (max-width: 1024px) {
+            .last-row-center {
+                max-width: 100%;
+            }
+        }
+        @media (max-width: 520px) {
+            .last-row-center {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 0.45rem;
+            }
+        }
+
+        /* Переворот флешкарт */
+        .flashcard-scene {
+            perspective: 1100px;
+        }
+        .flashcard-inner {
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .flashcard-inner.flipped {
+            transform: rotateY(180deg);
+        }
+        .flashcard-face {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .flashcard-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Конфетти и сердечки */
+        .confetti-piece {
+            position: fixed;
+            top: -24px;
+            z-index: 90;
+            pointer-events: none;
+            animation: confettiFall linear forwards;
+        }
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(-20px) rotate(0deg) scale(0.8);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(105vh) rotate(540deg) scale(1.1);
+                opacity: 0;
+            }
+        }
+
+        /* Canvas */
+        #drawCanvas {
+            touch-action: none;
+            display: block;
+            width: 100%;
+            height: 340px;
+            cursor: crosshair;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-skysoft-200 selection:text-skysoft-900">
+    <!-- Toast уведомление -->
+    <div id="toast" class="fixed bottom-5 right-5 z-[80] hidden items-center gap-2.5 bg-skysoft-900 text-white px-4 py-3 rounded-2xl shadow-xl text-sm font-medium max-w-xs">
+        <span id="toastIcon" class="text-base">✨</span>
+        <span id="toastText">Готово</span>
+    </div>
+
+    <!-- Шапка -->
+    <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-skysoft-200/80">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-skysoft-400 to-skysoft-600 text-white flex items-center justify-center shadow-md shrink-0">
+                    <span class="font-hy text-2xl leading-none">Ա</span>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-base sm:text-lg font-extrabold text-skysoft-900 truncate">Այբուբեն для Элины</h1>
+                        <button id="elinaBadge" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amberwarm-100 text-amberwarm-800 border border-amberwarm-200 hover:bg-amberwarm-200/80 transition" title="Секрет для Элины">
+                            <span>Элина</span>
+                            <span id="easterFoundDot" class="hidden w-2 h-2 rounded-full bg-amberwarm-500"></span>
+                        </button>
+                    </div>
+                    <p class="text-xs text-skysoft-600 truncate">Звуки, пропись и первые слова без лишней теории</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <button id="printModeBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-skysoft-50 text-skysoft-800 border border-skysoft-200 hover:bg-skysoft-100 transition">
+                    Режим: <span id="printModeLabel">Наклонный</span>
+                </button>
+                <button id="resetProgressBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-skysoft-600 hover:text-red-600 hover:bg-red-50 rounded-xl transition" title="Сбросить прогресс">
+                    Сброс
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+        <!-- Персональная мотивация для Элины -->
+        <section class="glass-card rounded-3xl p-5 sm:p-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                <div class="lg:col-span-7 space-y-3">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-skysoft-100 text-skysoft-700 text-xs font-bold">
+                        <span>💙</span>
+                        <span id="levelLabel">Уровень 1 • Новичок</span>
+                        <span class="text-amberwarm-700">• <span id="xpLabel">0</span> XP</span>
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-skysoft-900 leading-tight">
+                        Привет, Элина! Каждый звук сегодня — твоя маленькая победа ✨
+                    </h2>
+                    <p id="quoteText" class="text-sm sm:text-base text-skysoft-700 leading-relaxed bg-skysoft-50/80 border border-skysoft-100 rounded-2xl p-3.5">
+                        Ты справляешься прекрасно. Не спеши — слушай буквы, рисуй их и радуйся каждому шагу.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                        <button id="nextQuoteBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-skysoft-500 hover:bg-skysoft-600 text-white shadow-sm transition">
+                            Новая мотивация 💬
+                        </button>
+                        <button id="openEasterFromHeroBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amberwarm-100 hover:bg-amberwarm-200 text-amberwarm-800 border border-amberwarm-200 transition">
+                            Открыть секрет Է 🎁
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Прогресс и мини-цели -->
+                <div class="lg:col-span-5 space-y-3">
+                    <div class="bg-white/90 rounded-2xl p-4 border border-skysoft-100">
+                        <div class="flex items-center justify-between text-xs font-bold text-skysoft-700 mb-1.5">
+                            <span>Выучено букв</span>
+                            <span id="learnedCountLabel">0 / 39</span>
+                        </div>
+                        <div class="w-full h-3 rounded-full bg-skysoft-100 overflow-hidden">
+                            <div id="learnedBar" class="h-full rounded-full bg-gradient-to-r from-skysoft-400 to-amberwarm-400 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2">
+                        <button id="goalElinaStencilBtn" type="button" class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-white/90 hover:bg-skysoft-50 border border-skysoft-100 text-left transition">
+                            <span class="text-xs font-bold text-skysoft-800">1. Написать «Էլինա»</span>
+                            <span id="goalStencilStatus" class="text-[11px] font-semibold text-skysoft-500">В пропись →</span>
+                        </button>
+                        <button id="goalEasterBtn" type="button" class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-amberwarm-50/90 hover:bg-amberwarm-100 border border-amberwarm-200 text-left transition">
+                            <span class="text-xs font-bold text-amberwarm-800">2. Пасхалка буквы Է</span>
+                            <span id="goalEasterStatus" class="text-[11px] font-semibold text-amberwarm-700">Нажми 🎁</span>
+                        </button>
+                        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-white/90 border border-skysoft-100">
+                            <span class="text-xs font-bold text-skysoft-800">3. Выучить 10 букв</span>
+                            <span id="goalTenStatus" class="text-[11px] font-semibold text-skysoft-600">0 / 10</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Навигация по разделам -->
+        <nav class="flex items-center gap-2 overflow-x-auto pb-1">
+            <button data-tab="alphabet" class="tab-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-skysoft-600 text-white shadow-sm whitespace-nowrap transition">
+                Алфавит
+            </button>
+            <button data-tab="writing" class="tab-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-white/80 text-skysoft-700 hover:bg-white border border-skysoft-200 whitespace-nowrap transition">
+                Пропись
+            </button>
+            <button data-tab="reading" class="tab-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-white/80 text-skysoft-700 hover:bg-white border border-skysoft-200 whitespace-nowrap transition">
+                Чтение и слова
+            </button>
+            <button data-tab="trainer" class="tab-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-white/80 text-skysoft-700 hover:bg-white border border-skysoft-200 whitespace-nowrap transition">
+                Тренажёр
+            </button>
+        </nav>
+
+        <!-- РАЗДЕЛ 1: АЛФАВИТ -->
+        <section id="tab-alphabet" class="tab-panel space-y-4">
+            <div class="glass-card rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                <div class="flex flex-wrap gap-2">
+                    <button data-filter="all" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-skysoft-500 text-white transition">Все (39)</button>
+                    <button data-filter="vowel" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-skysoft-50 text-skysoft-700 hover:bg-skysoft-100 transition">Гласные</button>
+                    <button data-filter="consonant" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-skysoft-50 text-skysoft-700 hover:bg-skysoft-100 transition">Согласные</button>
+                    <button data-filter="learned" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-skysoft-50 text-skysoft-700 hover:bg-skysoft-100 transition">Выученные</button>
+                </div>
+                <div class="relative md:w-72">
+                    <input id="letterSearch" type="text" placeholder="Поиск по букве или звуку [а]..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-skysoft-200 text-sm text-skysoft-900 focus:outline-none focus:ring-2 focus:ring-skysoft-300">
+                </div>
+            </div>
+
+            <div id="alphabetContainer" class="space-y-3"></div>
+        </section>
+
+        <!-- РАЗДЕЛ 2: ПРОПИСЬ -->
+        <section id="tab-writing" class="tab-panel hidden space-y-4">
+            <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-xl font-extrabold text-skysoft-900">Интерактивная пропись</h3>
+                        <p class="text-xs sm:text-sm text-skysoft-600">Обводи буквы пальцем или мышью. Нажми «Էլինա», чтобы потренировать имя.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="stencilLetterSelect" class="px-3 py-2 rounded-xl bg-white border border-skysoft-200 text-sm font-semibold text-skysoft-800"></select>
+                        <button id="stencilElinaBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amberwarm-100 hover:bg-amberwarm-200 text-amberwarm-800 border border-amberwarm-200 transition">
+                            Трафарет «Էլինա»
+                        </button>
+                        <button id="speakStencilBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-skysoft-500 hover:bg-skysoft-600 text-white transition">
+                            🔊 Звук буквы
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-skysoft-50/90 p-3 rounded-2xl border border-skysoft-100">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-bold text-skysoft-700 mr-1">Цвет:</span>
+                        <button type="button" data-color="#0d3f70" class="color-btn w-7 h-7 rounded-full bg-[#0d3f70] ring-2 ring-offset-2 ring-skysoft-400"></button>
+                        <button type="button" data-color="#0f8ef2" class="color-btn w-7 h-7 rounded-full bg-[#0f8ef2]"></button>
+                        <button type="button" data-color="#d97706" class="color-btn w-7 h-7 rounded-full bg-[#d97706]"></button>
+                        <button type="button" data-color="#059669" class="color-btn w-7 h-7 rounded-full bg-[#059669]"></button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-skysoft-700">Перо:</span>
+                        <input id="penSize" type="range" min="4" max="24" value="12" class="w-24 accent-skysoft-500">
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button id="toggleGuideBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-skysoft-200 text-skysoft-700 hover:bg-skysoft-100 transition">
+                            Трафарет: ВКЛ
+                        </button>
+                        <button id="undoStrokeBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-skysoft-200 text-skysoft-700 hover:bg-skysoft-100 transition">
+                            ↶ Назад
+                        </button>
+                        <button id="clearCanvasBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 transition">
+                            Очистить
+                        </button>
+                    </div>
+                </div>
+
+                <div class="relative rounded-3xl overflow-hidden border-2 border-skysoft-200 bg-white shadow-inner">
+                    <canvas id="drawCanvas"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- РАЗДЕЛ 3: ЧТЕНИЕ И СЛОВА (БЕЗ ОЗВУЧКИ СЛОВ) -->
+        <section id="tab-reading" class="tab-panel hidden space-y-5">
+            <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-xl font-extrabold text-skysoft-900">Карточки для чтения</h3>
+                        <p class="text-xs sm:text-sm text-skysoft-600">Нажми на карточку, чтобы перевернуть и увидеть подсказку чтения.</p>
+                    </div>
+                    <div id="wordCategoryBtns" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div id="flashcardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- Шпаргалка по похожим звукам -->
+            <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-3">
+                <h3 class="text-lg font-extrabold text-skysoft-900">Шпаргалка по похожим звукам</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="bg-white/90 rounded-2xl p-4 border border-skysoft-100">
+                        <div class="font-hy text-2xl text-skysoft-900 mb-1">պ • փ • բ</div>
+                        <p class="text-xs text-skysoft-700">[п] чёткий • [пʰ] с выдохом • [б] звонкий</p>
+                    </div>
+                    <div class="bg-white/90 rounded-2xl p-4 border border-skysoft-100">
+                        <div class="font-hy text-2xl text-skysoft-900 mb-1">տ • թ • դ</div>
+                        <p class="text-xs text-skysoft-700">[т] чёткий • [тʰ] с выдохом • [д] звонкий</p>
+                    </div>
+                    <div class="bg-white/90 rounded-2xl p-4 border border-skysoft-100">
+                        <div class="font-hy text-2xl text-skysoft-900 mb-1">կ • ք • գ</div>
+                        <p class="text-xs text-skysoft-700">[к] чёткий • [кʰ] с выдохом • [г] звонкий</p>
+                    </div>
+                    <div class="bg-white/90 rounded-2xl p-4 border border-skysoft-100">
+                        <div class="font-hy text-2xl text-skysoft-900 mb-1">հ • խ • ը</div>
+                        <p class="text-xs text-skysoft-700">[h] мягкий • [х] твёрдый • [ы] глубокий</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- РАЗДЕЛ 4: ТРЕНАЖЁР -->
+        <section id="tab-trainer" class="tab-panel hidden">
+            <div class="glass-card rounded-3xl p-5 sm:p-7 max-w-2xl mx-auto space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap gap-2">
+                        <button data-mode="sound-to-letter" class="quiz-mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-skysoft-500 text-white transition">Звук → Буква</button>
+                        <button data-mode="letter-to-sound" class="quiz-mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-skysoft-50 text-skysoft-700 transition">Буква → Звук</button>
+                        <button data-mode="listen-letter" class="quiz-mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-skysoft-50 text-skysoft-700 transition">На слух</button>
+                    </div>
+                    <button id="restartQuizBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amberwarm-100 text-amberwarm-800 hover:bg-amberwarm-200 transition">
+                        Перезапуск
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between bg-skysoft-50 rounded-2xl px-4 py-3 border border-skysoft-100 text-sm font-bold">
+                    <span>Счёт: <span id="quizScore" class="text-skysoft-600">0</span></span>
+                    <span>Серия: <span id="quizStreak" class="text-amberwarm-700">0</span> 🔥</span>
+                    <span>Вопрос: <span id="quizCount">0</span></span>
+                </div>
+
+                <div class="text-center py-6 bg-white/90 rounded-3xl border border-skysoft-100 space-y-3">
+                    <p id="quizPromptLabel" class="text-xs font-bold uppercase tracking-wider text-skysoft-500">Выбери нужную букву</p>
+                    <div id="quizPromptMain" class="font-hy text-6xl text-skysoft-900">[а]</div>
+                    <button id="quizReplaySoundBtn" type="button" class="hidden mx-auto px-4 py-2 rounded-xl bg-skysoft-500 hover:bg-skysoft-600 text-white text-sm font-bold transition">
+                        🔊 Послушать букву
+                    </button>
+                </div>
+
+                <div id="quizOptions" class="grid grid-cols-2 gap-3"></div>
+                <p id="quizFeedback" class="text-center text-sm font-semibold text-skysoft-700 min-h-[1.25rem]"></p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Модальное окно буквы -->
+    <div id="letterModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-skysoft-900/45 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-skysoft-100 relative max-h-[92vh] overflow-y-auto">
+            <button id="closeLetterModalBtn" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-700 font-bold flex items-center justify-center transition">✕</button>
+
+            <div class="text-center mb-5">
+                <span id="modalTypeBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-skysoft-100 text-skysoft-700 mb-3">ГЛАСНАЯ</span>
+                <div id="modalGlyph" class="font-hy text-6xl text-skysoft-900 select-none cursor-pointer leading-none mb-2" title="Нажми 3 раза на Է է для секрета">Ա ա</div>
+                <div id="modalTrans" class="text-lg font-extrabold text-amberwarm-700 mb-4">[а]</div>
+
+                <div class="flex items-center justify-center gap-2.5 flex-wrap">
+                    <button id="modalSpeakBtn" type="button" class="px-5 py-2.5 rounded-2xl bg-skysoft-500 hover:bg-skysoft-600 text-white font-bold text-sm shadow-sm transition">
+                        🔊 Озвучить звук
+                    </button>
+                    <button id="modalToggleLearnedBtn" type="button" class="px-4 py-2.5 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-800 border border-skysoft-200 font-bold text-sm transition">
+                        Отметить выученной
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-5">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-skysoft-500 mb-2">Как произносить</h4>
+                <p id="modalPronounce" class="text-sm text-skysoft-800 bg-skysoft-50/80 rounded-2xl p-4 border border-skysoft-100 leading-relaxed"></p>
+            </div>
+
+            <!-- Специальный мотивационный блок-пасхалка ТОЛЬКО для Է է -->
+            <div id="modalElinaSecretBox" class="hidden mb-5 rounded-2xl p-4 bg-gradient-to-br from-amberwarm-50 via-white to-skysoft-50 border-2 border-amberwarm-200 shadow-sm">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="inline-flex items-center gap-1 text-xs font-bold text-amberwarm-800 bg-amberwarm-100 px-3 py-1 rounded-full">
+                        Секрет для Элины ✨
+                    </span>
+                    <span id="modalElinaSecretStatus" class="text-[11px] font-semibold text-skysoft-700">Ждёт тебя</span>
+                </div>
+                <button id="modalOpenElinaSecretBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amberwarm-400 to-amberwarm-500 hover:from-amberwarm-500 hover:to-amberwarm-600 text-white font-bold text-sm shadow-sm transition">
+                    Открыть пасхалку Է
+                </button>
+                <div id="modalElinaSecretMessage" class="hidden mt-3 pt-3 border-t border-amberwarm-200/80 space-y-1.5">
+                    <p class="text-sm font-bold text-skysoft-900">Է — это первая буква твоего имени, Элина! 💛</p>
+                    <p class="text-xs sm:text-sm text-skysoft-800 leading-relaxed">
+                        У тебя всё обязательно получится — ты умница, и каждый новый звук приближает тебя к красивому чтению.
+                    </p>
+                    <p class="text-xs font-semibold text-amberwarm-700 text-right">— с теплом, Геворг ✨</p>
+                </div>
+            </div>
+
+            <div class="mb-5">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-skysoft-500 mb-2">Примеры слов</h4>
+                <div id="modalExamples" class="space-y-2"></div>
+            </div>
+
+            <button id="modalWriteBtn" type="button" class="w-full py-3 rounded-2xl bg-skysoft-900 hover:bg-skysoft-800 text-white font-bold text-sm transition">
+                Потренировать в прописи ✍️
+            </button>
+        </div>
+    </div>
+
+    <!-- Модальное окно пасхалки Элины -->
+    <div id="easterModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-skysoft-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 text-center shadow-2xl border-2 border-amberwarm-200 relative space-y-4">
+            <button id="closeEasterModalBtn" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-amberwarm-50 hover:bg-amberwarm-100 text-amberwarm-800 font-bold flex items-center justify-center transition">✕</button>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amberwarm-100 text-amberwarm-800 text-xs font-bold">
+                Секрет для Элины ✨
+            </div>
+            <div class="font-hy text-7xl text-amberwarm-500 leading-none">Է է</div>
+            <h3 class="text-xl font-extrabold text-skysoft-900">Է — это первая буква твоего имени, Элина! 💛</h3>
+            <p class="text-sm text-skysoft-700 leading-relaxed bg-skysoft-50 rounded-2xl p-4 border border-skysoft-100">
+                Ты умница, и у тебя всё обязательно получится. Пусть каждый армянский звук приносит тебе радость и уверенность.
+            </p>
+            <p class="text-xs font-bold text-amberwarm-700">— с теплом, Геворг ✨</p>
+            <div class="flex items-center justify-center gap-2.5 pt-1">
+                <button id="replayEasterConfettiBtn" type="button" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amberwarm-400 to-amberwarm-500 text-white font-bold text-sm shadow-sm transition">
+                    Повторить салют ✨
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Все 39 букв армянского алфавита (без классических названий букв)
+        const ALPHABET = [
+            { id: 1, upper: 'Ա', lower: 'ա', sound: 'а', type: 'vowel', speech: 'а', pronounce: 'Открытое, чистое русское «а», как в слове «мама».', examples: [{ hy: 'արև', tr: 'арев', ru: 'солнце' }, { hy: 'անուն', tr: 'анун', ru: 'имя' }] },
+            { id: 2, upper: 'Բ', lower: 'բ', sound: 'б', type: 'consonant', speech: 'б', pronounce: 'Звонкое «б», как в слове «берег».', examples: [{ hy: 'բարի', tr: 'бари', ru: 'добрый' }, { hy: 'բառ', tr: 'бар', ru: 'слово' }] },
+            { id: 3, upper: 'Գ', lower: 'գ', sound: 'г', type: 'consonant', speech: 'г', pronounce: 'Звонкое «г», как в слове «гора».', examples: [{ hy: 'գիրք', tr: 'гирк', ru: 'книга' }, { hy: 'գեղեցիկ', tr: 'гехецик', ru: 'красивый' }] },
+            { id: 4, upper: 'Դ', lower: 'դ', sound: 'д', type: 'consonant', speech: 'д', pronounce: 'Звонкое «д», как в слове «дом».', examples: [{ hy: 'դուռ', tr: 'дур', ru: 'дверь' }, { hy: 'դաս', tr: 'дас', ru: 'урок' }] },
+            { id: 5, upper: 'Ե', lower: 'ե', sound: 'е', type: 'vowel', speech: 'е', pronounce: 'В начале слова звучит как «йе», внутри — как мягкое «е».', examples: [{ hy: 'երկիր', tr: 'еркир', ru: 'страна' }, { hy: 'սեր', tr: 'сер', ru: 'любовь' }] },
+            { id: 6, upper: 'Զ', lower: 'զ', sound: 'з', type: 'consonant', speech: 'з', pronounce: 'Звонкое «з», как в слове «зима».', examples: [{ hy: 'զանգ', tr: 'занг', ru: 'звонок' }, { hy: 'զրույց', tr: 'зруйц', ru: 'беседа' }] },
+
+            { id: 7, upper: 'Է', lower: 'է', sound: 'э', type: 'vowel', speech: 'э', pronounce: 'Всегда чистое «э» без «й», даже в начале слова.', examples: [{ hy: 'էջ', tr: 'эдж', ru: 'страница' }, { hy: 'էկրան', tr: 'экран', ru: 'экран' }] },
+            { id: 8, upper: 'Ը', lower: 'ը', sound: 'ы', type: 'vowel', speech: 'ы', pronounce: 'Глубокое, спокойное «ы».', examples: [{ hy: 'ընկեր', tr: 'ынкер', ru: 'друг' }, { hy: 'ընթերցել', tr: 'ынтхерцел', ru: 'читать' }] },
+            { id: 9, upper: 'Թ', lower: 'թ', sound: 'тʰ', type: 'consonant', speech: 'т', pronounce: 'Придыхательное «т» с лёгким выдохом.', examples: [{ hy: 'թեյ', tr: 'тхей', ru: 'чай' }, { hy: 'թռչուն', tr: 'тхрчун', ru: 'птица' }] },
+            { id: 10, upper: 'Ժ', lower: 'ժ', sound: 'ж', type: 'consonant', speech: 'ж', pronounce: 'Звонкое «ж», как в слове «жизнь».', examples: [{ hy: 'ժամ', tr: 'жам', ru: 'час' }, { hy: 'ժպիտ', tr: 'жпит', ru: 'улыбка' }] },
+            { id: 11, upper: 'Ի', lower: 'ի', sound: 'и', type: 'vowel', speech: 'и', pronounce: 'Чистое «и», как в слове «мир».', examples: [{ hy: 'իմ', tr: 'им', ru: 'мой' }, { hy: 'ինը', tr: 'ины', ru: 'девять' }] },
+            { id: 12, upper: 'Լ', lower: 'լ', sound: 'л', type: 'consonant', speech: 'л', pronounce: 'Среднее «л», мягче русского твёрдого «л».', examples: [{ hy: 'լույս', tr: 'луйс', ru: 'свет' }, { hy: 'լեռ', tr: 'лер', ru: 'гора' }] },
+
+            { id: 13, upper: 'Խ', lower: 'խ', sound: 'х', type: 'consonant', speech: 'х', pronounce: 'Твёрдое «х», как в слове «хлеб».', examples: [{ hy: 'խաղաղ', tr: 'хахах', ru: 'мирный' }, { hy: 'խոսք', tr: 'хоск', ru: 'речь' }] },
+            { id: 14, upper: 'Ծ', lower: 'ծ', sound: 'ц', type: 'consonant', speech: 'ц', pronounce: 'Звонковато-чёткое «ц» без придыхания.', examples: [{ hy: 'ծաղիկ', tr: 'цахик', ru: 'цветок' }, { hy: 'ծով', tr: 'цов', ru: 'море' }] },
+            { id: 15, upper: 'Կ', lower: 'կ', sound: 'к', type: 'consonant', speech: 'к', pronounce: 'Чёткое «к» без сильного выдоха.', examples: [{ hy: 'կյանք', tr: 'кянк', ru: 'жизнь' }, { hy: 'կամուրջ', tr: 'камурдж', ru: 'мост' }] },
+            { id: 16, upper: 'Հ', lower: 'հ', sound: 'h', type: 'consonant', speech: 'х', pronounce: 'Лёгкое дыхательное «h», как английское h.', examples: [{ hy: 'հայ', tr: 'hай', ru: 'армянин' }, { hy: 'հույս', tr: 'hуйс', ru: 'надежда' }] },
+            { id: 17, upper: 'Ձ', lower: 'ձ', sound: 'дз', type: 'consonant', speech: 'дз', pronounce: 'Звонкое слитное «дз».', examples: [{ hy: 'ձայն', tr: 'дзайн', ru: 'голос' }, { hy: 'ձյուն', tr: 'дзюн', ru: 'снег' }] },
+            { id: 18, upper: 'Ղ', lower: 'ղ', sound: 'х̄', type: 'consonant', speech: 'г', pronounce: 'Глубокое гортанное «г/р» из глубины горла.', examples: [{ hy: 'ղողանջ', tr: 'хохандж', ru: 'перезвон' }, { hy: 'մաղթանք', tr: 'махтханк', ru: 'пожелание' }] },
+
+            { id: 19, upper: 'Ճ', lower: 'ճ', sound: 'ч', type: 'consonant', speech: 'ч', pronounce: 'Чёткое «ч» без придыхания.', examples: [{ hy: 'ճանապարհ', tr: 'чанапарh', ru: 'дорога' }, { hy: 'ճյուղ', tr: 'чюх', ru: 'ветвь' }] },
+            { id: 20, upper: 'Մ', lower: 'մ', sound: 'м', type: 'consonant', speech: 'м', pronounce: 'Мягкое «м», как в слове «мама».', examples: [{ hy: 'մայր', tr: 'майр', ru: 'мать' }, { hy: 'միտք', tr: 'митк', ru: 'мысль' }] },
+            { id: 21, upper: 'Յ', lower: 'յ', sound: 'й', type: 'consonant', speech: 'й', pronounce: 'Краткое «й», как в слове «йод».', examples: [{ hy: 'յուղ', tr: 'юх', ru: 'масло' }, { hy: 'հայր', tr: 'hайр', ru: 'отец' }] },
+            { id: 22, upper: 'Ն', lower: 'ն', sound: 'н', type: 'consonant', speech: 'н', pronounce: 'Ровное «н», как в слове «небо».', examples: [{ hy: 'նոր', tr: 'нор', ru: 'новый' }, { hy: 'նվեր', tr: 'нвер', ru: 'подарок' }] },
+            { id: 23, upper: 'Շ', lower: 'շ', sound: 'ш', type: 'consonant', speech: 'ш', pronounce: 'Чёткое «ш», как в слове «шаг».', examples: [{ hy: 'շնորհակալություն', tr: 'шнорhакалутюн', ru: 'спасибо' }, { hy: 'շող', tr: 'шох', ru: 'луч' }] },
+            { id: 24, upper: 'Ո', lower: 'ո', sound: 'о', type: 'vowel', speech: 'о', pronounce: 'В начале слова звучит как «во», внутри — как «о».', examples: [{ hy: 'ով', tr: 'вов', ru: 'кто' }, { hy: 'օր', tr: 'ор', ru: 'день' }] },
+
+            { id: 25, upper: 'Չ', lower: 'չ', sound: 'чʰ', type: 'consonant', speech: 'ч', pronounce: 'Придыхательное «ч» с выдохом.', examples: [{ hy: 'չորս', tr: 'чорс', ru: 'четыре' }, { hy: 'չքնաղ', tr: 'чкнах', ru: 'прекрасный' }] },
+            { id: 26, upper: 'Պ', lower: 'պ', sound: 'п', type: 'consonant', speech: 'п', pronounce: 'Твёрдое, чёткое «п» без придыхания.', examples: [{ hy: 'պար', tr: 'пар', ru: 'танец' }, { hy: 'պատիվ', tr: 'патив', ru: 'честь' }] },
+            { id: 27, upper: 'Ջ', lower: 'ջ', sound: 'дж', type: 'consonant', speech: 'дж', pronounce: 'Звонкое слитное «дж».', examples: [{ hy: 'ջուր', tr: 'джур', ru: 'вода' }, { hy: 'ջերմ', tr: 'джерм', ru: 'тёплый' }] },
+            { id: 28, upper: 'Ռ', lower: 'ռ', sound: 'р̄', type: 'consonant', speech: 'р', pronounce: 'Раскатистое, сильное «р».', examples: [{ hy: 'ռազմիկ', tr: 'размик', ru: 'воин' }, { hy: 'սուռն', tr: 'сурн', ru: 'рог' }] },
+            { id: 29, upper: 'Ս', lower: 'ս', sound: 'с', type: 'consonant', speech: 'с', pronounce: 'Чистое «с», как в слове «свет».', examples: [{ hy: 'սիրտ', tr: 'сирт', ru: 'сердце' }, { hy: 'սեր', tr: 'сер', ru: 'любовь' }] },
+            { id: 30, upper: 'Վ', lower: 'վ', sound: 'в', type: 'consonant', speech: 'в', pronounce: 'Звонкое «в», как в слове «весна».', examples: [{ hy: 'վաղը', tr: 'вахы', ru: 'завтра' }, { hy: 'վարդ', tr: 'вард', ru: 'роза' }] },
+
+            { id: 31, upper: 'Տ', lower: 'տ', sound: 'т', type: 'consonant', speech: 'т', pronounce: 'Чёткое «т» без придыхания.', examples: [{ hy: 'տուն', tr: 'тун', ru: 'дом' }, { hy: 'տարի', tr: 'тари', ru: 'год' }] },
+            { id: 32, upper: 'Ր', lower: 'ր', sound: 'р', type: 'consonant', speech: 'р', pronounce: 'Мягкое, лёгкое «р».', examples: [{ hy: 'օր', tr: 'ор', ru: 'день' }, { hy: 'արև', tr: 'арев', ru: 'солнце' }] },
+            { id: 33, upper: 'Ց', lower: 'ց', sound: 'цʰ', type: 'consonant', speech: 'ц', pronounce: 'Придыхательное «ц» с выдохом.', examples: [{ hy: 'ցավ', tr: 'цав', ru: 'боль' }, { id: 'ցանկություն', tr: 'цанкутюн', ru: 'желание' }] },
+            { id: 34, upper: 'Ու', lower: 'ու', sound: 'у', type: 'vowel', speech: 'у', pronounce: 'Диграф, который всегда читается как «у».', examples: [{ hy: 'ուժ', tr: 'уж', ru: 'сила' }, { hy: 'ուրախ', tr: 'урах', ru: 'радостный' }] },
+            { id: 35, upper: 'Փ', lower: 'փ', sound: 'пʰ', type: 'consonant', speech: 'п', pronounce: 'Придыхательное «п» с выдохом.', examples: [{ hy: 'փայլ', tr: 'пхайл', ru: 'блеск' }, { hy: 'փոխել', tr: 'пхохел', ru: 'менять' }] },
+            { id: 36, upper: 'Ք', lower: 'ք', sound: 'кʰ', type: 'consonant', speech: 'к', pronounce: 'Придыхательное «к» с выдохом.', examples: [{ hy: 'քաղաք', tr: 'кхахакх', ru: 'город' }, { hy: 'քամի', tr: 'кхами', ru: 'ветер' }] },
+
+            { id: 37, upper: 'Եվ', lower: 'և', sound: 'ев', type: 'vowel', speech: 'ев', pronounce: 'Лигатура, читается как «ев» (в начале слова — «йев»).', examples: [{ hy: 'և', tr: 'ев', ru: 'и' }, { hy: 'ևս', tr: 'евс', ru: 'ещё' }], special: true },
+            { id: 38, upper: 'Օ', lower: 'օ', sound: 'о', type: 'vowel', speech: 'о', pronounce: 'Открытое «о», используется в начале или корне слов.', examples: [{ hy: 'օգնել', tr: 'огнел', ru: 'помогать' }, { hy: 'օդ', tr: 'од', ru: 'воздух' }] },
+            { id: 39, upper: 'Ֆ', lower: 'ֆ', sound: 'ф', type: 'consonant', speech: 'ф', pronounce: 'Звук «ф», используется в заимствованиях.', examples: [{ hy: 'ֆիլմ', tr: 'филм', ru: 'фильм' }, { hy: 'ֆոտո', tr: 'фото', ru: 'фото' }] }
+        ];
+
+        const WORD_CATEGORIES = {
+            'Приветствия': [
+                { hy: 'Բարև', tr: 'барев', ru: 'Привет', hint: 'Б + а + р + е + в' },
+                { hy: 'Շնորհակալություն', tr: 'шнорhакалутюн', ru: 'Спасибо', hint: 'Начинается с «ш»' },
+                { hy: 'Առայժմ', tr: 'арайжм', ru: 'Пока', hint: 'Мягкое «р» и звонкое «ж»' }
+            ],
+            'Тёплые слова': [
+                { hy: 'Սեր', tr: 'сер', ru: 'Любовь', hint: 'С + е + р' },
+                { hy: 'Ժպիտ', tr: 'жпит', ru: 'Улыбка', hint: 'Ж + п + и + т' },
+                { hy: 'Լույս', tr: 'луйс', ru: 'Свет', hint: 'У + й + с' }
+            ],
+            'Природа': [
+                { hy: 'Արև', tr: 'арев', ru: 'Солнце', hint: 'А + р + е + в' },
+                { hy: 'Ծաղիկ', tr: 'цахик', ru: 'Цветок', hint: 'Ц + а + х + и + к' },
+                { hy: 'Լեռ', tr: 'лер', ru: 'Гора', hint: 'Л + раскатистое р̄' }
+            ]
+        };
+
+        const MOTIVATION_QUOTES = [
+            'Элина, ты умница! Даже 3 минуты в день уже строят твой новый навык.',
+            'Буква Է — как твоё имя: яркая, особенная и запоминающаяся с первого взгляда.',
+            'Не бойся ошибаться — каждая ошибка в прописи делает руку увереннее.',
+            'Ты уже ближе к чтению целых слов, чем вчера. Продолжай в своём темпе!'
+        ];
+
+        const STORAGE_KEY = 'elina_aybuben_v1';
+
+        function safeLoadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return null;
+                return JSON.parse(raw);
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function safeSaveState(payload) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (_) {}
+        }
+
+        // Состояние приложения
+        let learnedIds = [];
+        let xpPoints = 0;
+        let easterFound = false;
+        let printMode = false;
+        let activeFilter = 'all';
+        let searchQuery = '';
+        let activeWordCategory = 'Приветствия';
+        let activeModalLetter = null;
+        let modalGlyphTapCount = 0;
+        let modalGlyphTapTimer = null;
+        let badgeClickCount = 0;
+        let badgeClickTimer = null;
+        let quoteIdx = 0;
+
+        // Состояние тренажёра
+        let quizMode = 'sound-to-letter';
+        let quizScore = 0;
+        let quizStreak = 0;
+        let quizCount = 0;
+        let currentQuizTarget = null;
+        let quizLocked = false;
+
+        // Состояние прописи
+        let canvas, ctx;
+        let drawing = false;
+        let strokes = [];
+        let currentStroke = null;
+        let penColor = '#0d3f70';
+        let penSize = 12;
+        let showGuide = true;
+        let stencilText = 'Ա ա';
+
+        function showToast(text, icon = '✨') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = text;
+            document.getElementById('toastIcon').textContent = icon;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2400);
+        }
+
+        function saveState() {
+            safeSaveState({
+                learnedIds,
+                xpPoints,
+                easterFound,
+                printMode
+            });
+        }
+
+        function loadState() {
+            const st = safeLoadState();
+            if (!st) return;
+            if (Array.isArray(st.learnedIds)) learnedIds = st.learnedIds;
+            if (typeof st.xpPoints === 'number') xpPoints = st.xpPoints;
+            easterFound = Boolean(st.easterFound);
+            printMode = Boolean(st.printMode);
+            document.body.classList.toggle('print-mode', printMode);
+            document.getElementById('printModeLabel').textContent = printMode ? 'Печатный' : 'Наклонный';
+        }
+
+        // Озвучка ТОЛЬКО для отдельных букв
+        function speakLetter(letterObj) {
+            if (!letterObj) return;
+            const textToSpeak = letterObj.speech || letterObj.sound;
+            try {
+                if (!('speechSynthesis' in window)) {
+                    showToast(`Звук буквы: [${letterObj.sound}]`, '🔊');
+                    return;
+                }
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(textToSpeak);
+                const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+                const hyVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith('hy'));
+                const ruVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith('ru'));
+                if (hyVoice) {
+                    utter.lang = hyVoice.lang;
+                    utter.voice = hyVoice;
+                } else if (ruVoice) {
+                    utter.lang = ruVoice.lang;
+                    utter.voice = ruVoice;
+                } else {
+                    utter.lang = 'ru-RU';
+                }
+                utter.rate = 0.85;
+                utter.onerror = () => showToast(`Звук буквы: [${letterObj.sound}]`, '🔊');
+                window.speechSynthesis.speak(utter);
+            } catch (_) {
+                showToast(`Звук буквы: [${letterObj.sound}]`, '🔊');
+            }
+        }
+
+        function launchConfetti() {
+            const glyphs = ['✨', '💛', '💙', '⭐', '🌸'];
+            for (let i = 0; i < 28; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti-piece text-lg sm:text-xl';
+                el.textContent = glyphs[i % glyphs.length];
+                el.style.left = `${Math.random() * 100}vw`;
+                el.style.animationDuration = `${1.8 + Math.random() * 1.6}s`;
+                el.style.animationDelay = `${Math.random() * 0.35}s`;
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 3800);
+            }
+        }
+
+        function updateMotivationUI() {
+            const count = learnedIds.length;
+            const level = Math.floor(xpPoints / 60) + 1;
+            const levelNames = ['Новичок', 'Исследователь', 'Знаток', 'Мастер', 'Звезда'];
+            const levelName = levelNames[Math.min(level - 1, levelNames.length - 1)];
+
+            document.getElementById('levelLabel').textContent = `Уровень ${level} • ${levelName}`;
+            document.getElementById('xpLabel').textContent = String(xpPoints);
+            document.getElementById('learnedCountLabel').textContent = `${count} / 39`;
+            document.getElementById('learnedBar').style.width = `${Math.round((count / 39) * 100)}%`;
+
+            const tenDone = Math.min(count, 10);
+            document.getElementById('goalTenStatus').textContent = count >= 10 ? 'Готово ✓' : `${tenDone} / 10`;
+
+            const easterDot = document.getElementById('easterFoundDot');
+            const goalEasterStatus = document.getElementById('goalEasterStatus');
+            if (easterFound) {
+                easterDot.classList.remove('hidden');
+                goalEasterStatus.textContent = 'Открыта ✨';
+            } else {
+                easterDot.classList.add('hidden');
+                goalEasterStatus.textContent = 'Нажми 🎁';
+            }
+            updateModalElinaSecretUI();
+        }
+
+        function toggleLearned(letterId) {
+            const idx = learnedIds.indexOf(letterId);
+            if (idx >= 0) {
+                learnedIds.splice(idx, 1);
+                showToast('Отметка снята', '↩️');
+            } else {
+                learnedIds.push(letterId);
+                xpPoints += 15;
+                showToast('Отлично, Элина! +15 XP', '🌟');
+            }
+            saveState();
+            renderAlphabet();
+            updateMotivationUI();
+            syncModalLearnedButton();
+        }
+
+        function createLetterCard(item) {
+            const isLearned = learnedIds.includes(item.id);
+            const isSpecial = Boolean(item.special);
+            const isElinaLetter = item.id === 7;
+
+            const card = document.createElement('div');
+            card.className = `letter-card glass-card rounded-2xl p-3 flex flex-col justify-between cursor-pointer ${isElinaLetter ? 'ring-2 ring-amberwarm-300 bg-amberwarm-50/40' : ''}`;
+
+            const secretBadge = isElinaLetter
+                ? `<div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amberwarm-100 text-amberwarm-800 border border-amberwarm-200">Секрет для Элины ✨</div>`
+                : '';
+
+            card.innerHTML = `
+                <div class="flex items-center justify-between gap-1">
+                    <button type="button" class="speak-btn w-7 h-7 rounded-full bg-skysoft-50 hover:bg-skysoft-500 hover:text-white text-skysoft-700 text-xs flex items-center justify-center transition" title="Озвучить букву">🔊</button>
+                    <button type="button" class="learn-btn w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center transition ${isLearned ? 'bg-amberwarm-400 text-white' : 'bg-skysoft-50 text-skysoft-300 hover:text-skysoft-600'}" title="Выучено">✓</button>
+                </div>
+                <div class="text-center my-2.5">
+                    <div class="font-hy text-3xl sm:text-4xl ${isSpecial ? 'text-amberwarm-500' : 'text-skysoft-900'} leading-none mb-2 whitespace-nowrap">
+                        ${item.upper} <span class="text-2xl sm:text-3xl opacity-90">${item.lower}</span>
+                    </div>
+                    <div class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${isSpecial ? 'bg-amberwarm-100 text-amberwarm-800' : 'bg-skysoft-100 text-skysoft-700'}">
+                        [${item.sound}]
+                    </div>
+                    ${secretBadge}
+                </div>
+            `;
+
+            card.querySelector('.speak-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                speakLetter(item);
+            });
+            card.querySelector('.learn-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleLearned(item.id);
+            });
+            card.addEventListener('click', () => openLetterModal(item));
+            return card;
+        }
+
+        function renderAlphabet() {
+            const container = document.getElementById('alphabetContainer');
+            container.innerHTML = '';
+
+            const q = searchQuery.trim().toLowerCase();
+            const filtered = ALPHABET.filter((item) => {
+                if (activeFilter === 'vowel' && item.type !== 'vowel') return false;
+                if (activeFilter === 'consonant' && item.type !== 'consonant') return false;
+                if (activeFilter === 'learned' && !learnedIds.includes(item.id)) return false;
+                if (!q) return true;
+                return (
+                    item.upper.toLowerCase().includes(q) ||
+                    item.lower.toLowerCase().includes(q) ||
+                    item.sound.toLowerCase().includes(q)
+                );
+            });
+
+            if (activeFilter === 'all' && !q) {
+                const main36 = filtered.slice(0, 36);
+                const last3 = filtered.slice(36, 39);
+
+                const grid = document.createElement('div');
+                grid.className = 'alphabet-grid';
+                main36.forEach((item) => grid.appendChild(createLetterCard(item)));
+                container.appendChild(grid);
+
+                if (last3.length > 0) {
+                    const lastRow = document.createElement('div');
+                    lastRow.className = 'last-row-center mt-3';
+                    last3.forEach((item) => lastRow.appendChild(createLetterCard(item)));
+                    container.appendChild(lastRow);
+                }
+            } else {
+                const grid = document.createElement('div');
+                grid.className = 'alphabet-grid';
+                filtered.forEach((item) => grid.appendChild(createLetterCard(item)));
+                container.appendChild(grid);
+            }
+        }
+
+        // Модальное окно буквы и пасхалка Է է
+        function updateModalElinaSecretUI() {
+            const box = document.getElementById('modalElinaSecretBox');
+            const msg = document.getElementById('modalElinaSecretMessage');
+            const status = document.getElementById('modalElinaSecretStatus');
+            const btn = document.getElementById('modalOpenElinaSecretBtn');
+            if (!box) return;
+
+            const isElina = activeModalLetter && activeModalLetter.id === 7;
+            box.classList.toggle('hidden', !isElina);
+            if (!isElina) return;
+
+            if (easterFound) {
+                msg.classList.remove('hidden');
+                status.textContent = 'Пасхалка Է открыта ✨';
+                btn.textContent = 'Повторить салют Է ✨';
+            } else {
+                msg.classList.add('hidden');
+                status.textContent = 'Ждёт тебя';
+                btn.textContent = 'Открыть пасхалку Է';
+            }
+        }
+
+        function triggerElinaEasterEgg(fromModal = false) {
+            const firstTime = !easterFound;
+            easterFound = true;
+            if (firstTime) xpPoints += 25;
+            saveState();
+            launchConfetti();
+            updateMotivationUI();
+            if (fromModal) {
+                updateModalElinaSecretUI();
+            }
+            showToast(firstTime ? 'Пасхалка Է открыта ✨ (+25 XP)' : 'Салют для Элины ✨', '💛');
+        }
+
+        function openEasterModal() {
+            const firstTime = !easterFound;
+            easterFound = true;
+            if (firstTime) xpPoints += 25;
+            saveState();
+            launchConfetti();
+            updateMotivationUI();
+            const modal = document.getElementById('easterModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (firstTime) showToast('Пасхалка Է открыта ✨ (+25 XP)', '💛');
+        }
+
+        function syncModalLearnedButton() {
+            if (!activeModalLetter) return;
+            const btn = document.getElementById('modalToggleLearnedBtn');
+            const done = learnedIds.includes(activeModalLetter.id);
+            btn.textContent = done ? 'Выучено ✓' : 'Отметить выученной';
+            btn.className = done
+                ? 'px-4 py-2.5 rounded-2xl bg-amberwarm-400 text-white font-bold text-sm transition'
+                : 'px-4 py-2.5 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-800 border border-skysoft-200 font-bold text-sm transition';
+        }
+
+        function openLetterModal(item) {
+            activeModalLetter = item;
+            modalGlyphTapCount = 0;
+
+            document.getElementById('modalTypeBadge').textContent = item.type === 'vowel' ? 'ГЛАСНАЯ' : 'СОГЛАСНАЯ';
+            const glyph = document.getElementById('modalGlyph');
+            glyph.textContent = `${item.upper} ${item.lower}`;
+            glyph.className = `font-hy text-6xl select-none cursor-pointer leading-none mb-2 ${item.special ? 'text-amberwarm-500' : 'text-skysoft-900'}`;
+
+            document.getElementById('modalTrans').textContent = `[${item.sound}]`;
+            document.getElementById('modalPronounce').textContent = item.pronounce;
+            syncModalLearnedButton();
+            updateModalElinaSecretUI();
+
+            // Примеры слов БЕЗ кнопок озвучки
+            const exWrap = document.getElementById('modalExamples');
+            exWrap.innerHTML = '';
+            item.examples.forEach((ex) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-skysoft-50/70 rounded-xl px-4 py-2.5 border border-skysoft-100';
+                row.innerHTML = `
+                    <div>
+                        <span class="font-hy text-xl text-skysoft-900 mr-2">${ex.hy}</span>
+                        <span class="text-xs font-semibold text-skysoft-600">[${ex.tr}]</span>
+                    </div>
+                    <span class="text-xs font-bold text-skysoft-800">${ex.ru}</span>
+                `;
+                exWrap.appendChild(row);
+            });
+
+            const modal = document.getElementById('letterModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // Пропись на Canvas
+        function initCanvas() {
+            canvas = document.getElementById('drawCanvas');
+            ctx = canvas.getContext('2d');
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            const select = document.getElementById('stencilLetterSelect');
+            ALPHABET.forEach((item) => {
+                const opt = document.createElement('option');
+                opt.value = `${item.upper} ${item.lower}`;
+                opt.textContent = `${item.upper} ${item.lower} [${item.sound}]`;
+                select.appendChild(opt);
+            });
+            select.addEventListener('change', () => {
+                stencilText = select.value;
+                redrawCanvas();
+            });
+
+            const getPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const src = e.touches && e.touches[0] ? e.touches[0] : e;
+                return {
+                    x: src.clientX - rect.left,
+                    y: src.clientY - rect.top
+                };
+            };
+
+            const startDraw = (e) => {
+                e.preventDefault();
+                drawing = true;
+                const pt = getPos(e);
+                currentStroke = { color: penColor, size: penSize, points: [pt] };
+                strokes.push(currentStroke);
+                redrawCanvas();
+            };
+
+            const moveDraw = (e) => {
+                if (!drawing || !currentStroke) return;
+                e.preventDefault();
+                currentStroke.points.push(getPos(e));
+                redrawCanvas();
+            };
+
+            const endDraw = () => {
+                drawing = false;
+                currentStroke = null;
+            };
+
+            canvas.addEventListener('pointerdown', startDraw);
+            canvas.addEventListener('pointermove', moveDraw);
+            window.addEventListener('pointerup', endDraw);
+            canvas.addEventListener('touchstart', startDraw, { passive: false });
+            canvas.addEventListener('touchmove', moveDraw, { passive: false });
+            window.addEventListener('touchend', endDraw);
+        }
+
+        function resizeCanvas() {
+            if (!canvas || !ctx) return;
+            const rect = canvas.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+            canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            redrawCanvas();
+        }
+
+        function redrawCanvas() {
+            if (!canvas || !ctx) return;
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            ctx.clearRect(0, 0, w, h);
+
+            // Линовка
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 1;
+            [h * 0.25, h * 0.5, h * 0.75].forEach((y) => {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            });
+
+            // Трафарет
+            if (showGuide) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(15, 142, 242, 0.14)';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const fontSize = stencilText.length > 5 ? Math.min(w * 0.16, 86) : Math.min(h * 0.52, 140);
+                ctx.font = `italic 800 ${fontSize}px "Noto Serif Armenian", serif`;
+                ctx.fillText(stencilText, w / 2, h / 2);
+                ctx.restore();
+            }
+
+            // Штрихи пользователя
+            strokes.forEach((stroke) => {
+                if (!stroke.points.length) return;
+                ctx.save();
+                ctx.strokeStyle = stroke.color;
+                ctx.lineWidth = stroke.size;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+                for (let i = 1; i < stroke.points.length; i++) {
+                    ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
+                }
+                ctx.stroke();
+                ctx.restore();
+            });
+        }
+
+        // Карточки чтения (без озвучки слов)
+        function renderFlashcards() {
+            const catWrap = document.getElementById('wordCategoryBtns');
+            catWrap.innerHTML = '';
+            Object.keys(WORD_CATEGORIES).forEach((cat) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const active = cat === activeWordCategory;
+                btn.className = `px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-skysoft-500 text-white' : 'bg-skysoft-50 text-skysoft-700 hover:bg-skysoft-100'}`;
+                btn.textContent = cat;
+                btn.addEventListener('click', () => {
+                    activeWordCategory = cat;
+                    renderFlashcards();
+                });
+                catWrap.appendChild(btn);
+            });
+
+            const grid = document.getElementById('flashcardsGrid');
+            grid.innerHTML = '';
+            (WORD_CATEGORIES[activeWordCategory] || []).forEach((card) => {
+                const scene = document.createElement('div');
+                scene.className = 'flashcard-scene h-44 cursor-pointer';
+                scene.innerHTML = `
+                    <div class="flashcard-inner w-full h-full rounded-3xl">
+                        <div class="flashcard-face absolute inset-0 bg-white rounded-3xl border border-skysoft-200 p-5 flex flex-col items-center justify-center shadow-sm">
+                            <div class="font-hy text-3xl text-skysoft-900 mb-2">${card.hy}</div>
+                            <div class="text-xs font-semibold text-skysoft-500">[${card.tr}]</div>
+                            <div class="mt-3 text-[11px] font-bold text-amberwarm-700">Нажми, чтобы перевернуть</div>
+                        </div>
+                        <div class="flashcard-face flashcard-back absolute inset-0 bg-gradient-to-br from-skysoft-500 to-skysoft-700 text-white rounded-3xl p-5 flex flex-col items-center justify-center text-center shadow-md">
+                            <div class="text-2xl font-extrabold mb-1.5">${card.ru}</div>
+                            <div class="text-xs text-skysoft-100">${card.hint}</div>
+                        </div>
+                    </div>
+                `;
+                scene.addEventListener('click', () => {
+                    scene.querySelector('.flashcard-inner').classList.toggle('flipped');
+                });
+                grid.appendChild(scene);
+            });
+        }
+
+        // Тренажёр
+        function nextQuizQuestion() {
+            quizLocked = false;
+            document.getElementById('quizFeedback').textContent = '';
+
+            const target = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+            currentQuizTarget = target;
+
+            const pool = [target];
+            while (pool.length < 4) {
+                const cand = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+                if (!pool.some((p) => p.id === cand.id)) pool.push(cand);
+            }
+            pool.sort(() => Math.random() - 0.5);
+
+            const label = document.getElementById('quizPromptLabel');
+            const main = document.getElementById('quizPromptMain');
+            const replayBtn = document.getElementById('quizReplaySoundBtn');
+
+            if (quizMode === 'sound-to-letter') {
+                label.textContent = 'Выбери букву по звуку';
+                main.className = 'text-5xl font-extrabold text-skysoft-900';
+                main.textContent = `[${target.sound}]`;
+                replayBtn.classList.add('hidden');
+            } else if (quizMode === 'letter-to-sound') {
+                label.textContent = 'Выбери звук для буквы';
+                main.className = 'font-hy text-6xl text-skysoft-900';
+                main.textContent = `${target.upper} ${target.lower}`;
+                replayBtn.classList.add('hidden');
+            } else {
+                label.textContent = 'Послушай букву и выбери её';
+                main.className = 'text-3xl font-extrabold text-skysoft-600';
+                main.textContent = '🔊';
+                replayBtn.classList.remove('hidden');
+                speakLetter(target);
+            }
+
+            const optionsWrap = document.getElementById('quizOptions');
+            optionsWrap.innerHTML = '';
+            pool.forEach((opt) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'py-4 px-3 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100 border border-skysoft-200 font-bold text-skysoft-900 transition';
+                btn.innerHTML = quizMode === 'letter-to-sound'
+                    ? `<span class="text-xl">[${opt.sound}]</span>`
+                    : `<span class="font-hy text-3xl">${opt.upper} ${opt.lower}</span>`;
+
+                btn.addEventListener('click', () => {
+                    if (quizLocked) return;
+                    quizLocked = true;
+                    quizCount += 1;
+                    const fb = document.getElementById('quizFeedback');
+                    if (opt.id === target.id) {
+                        quizScore += 1;
+                        quizStreak += 1;
+                        xpPoints += 10;
+                        btn.classList.add('bg-emerald-100', 'border-emerald-400', 'text-emerald-900');
+                        fb.textContent = `Супер, Элина! Это ${target.upper} ${target.lower} [${target.sound}] (+10 XP)`;
+                        if (quizStreak > 0 && quizStreak % 5 === 0) launchConfetti();
+                    } else {
+                        quizStreak = 0;
+                        btn.classList.add('bg-red-100', 'border-red-400', 'text-red-900');
+                        fb.textContent = `Почти! Правильный ответ: ${target.upper} ${target.lower} [${target.sound}]`;
+                    }
+                    document.getElementById('quizScore').textContent = String(quizScore);
+                    document.getElementById('quizStreak').textContent = String(quizStreak);
+                    document.getElementById('quizCount').textContent = String(quizCount);
+                    saveState();
+                    updateMotivationUI();
+                    setTimeout(nextQuizQuestion, 1100);
+                });
+                optionsWrap.appendChild(btn);
+            });
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach((b) => {
+                const active = b.dataset.tab === tabName;
+                b.className = active
+                    ? 'tab-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-skysoft-600 text-white shadow-sm whitespace-nowrap transition'
+                    : 'tab-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-white/80 text-skysoft-700 hover:bg-white border border-skysoft-200 whitespace-nowrap transition';
+            });
+
+            if (tabName === 'writing') resizeCanvas();
+        }
+
+        function bindEvents() {
+            // Переключатель наклонный/печатный
+            document.getElementById('printModeBtn').addEventListener('click', () => {
+                printMode = !printMode;
+                document.body.classList.toggle('print-mode', printMode);
+                document.getElementById('printModeLabel').textContent = printMode ? 'Печатный' : 'Наклонный';
+                saveState();
+            });
+
+            // Сброс прогресса
+            document.getElementById('resetProgressBtn').addEventListener('click', () => {
+                learnedIds = [];
+                xpPoints = 0;
+                easterFound = false;
+                quizScore = 0;
+                quizStreak = 0;
+                quizCount = 0;
+                document.getElementById('quizScore').textContent = '0';
+                document.getElementById('quizStreak').textContent = '0';
+                document.getElementById('quizCount').textContent = '0';
+                saveState();
+                renderAlphabet();
+                updateMotivationUI();
+                showToast('Прогресс сброшен', '🔄');
+            });
+
+            // Мотивация и пасхалки
+            document.getElementById('nextQuoteBtn').addEventListener('click', () => {
+                quoteIdx = (quoteIdx + 1) % MOTIVATION_QUOTES.length;
+                document.getElementById('quoteText').textContent = MOTIVATION_QUOTES[quoteIdx];
+            });
+            document.getElementById('openEasterFromHeroBtn').addEventListener('click', openEasterModal);
+            document.getElementById('goalEasterBtn').addEventListener('click', openEasterModal);
+            document.getElementById('replayEasterConfettiBtn').addEventListener('click', launchConfetti);
+            document.getElementById('closeEasterModalBtn').addEventListener('click', () => {
+                const m = document.getElementById('easterModal');
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            });
+
+            // 3 быстрых клика по бейджу Элины
+            document.getElementById('elinaBadge').addEventListener('click', () => {
+                badgeClickCount += 1;
+                clearTimeout(badgeClickTimer);
+                if (badgeClickCount >= 3) {
+                    badgeClickCount = 0;
+                    openEasterModal();
+                } else {
+                    badgeClickTimer = setTimeout(() => { badgeClickCount = 0; }, 1100);
+                    showToast('Для Элины 💙', '✨');
+                }
+            });
+
+            // Мини-цель 1 -> трафарет Էլինա
+            document.getElementById('goalElinaStencilBtn').addEventListener('click', () => {
+                switchTab('writing');
+                stencilText = 'Էլինա';
+                redrawCanvas();
+                showToast('Трафарет «Էլինա» готов!', '✍️');
+            });
+
+            // Вкладки
+            document.querySelectorAll('.tab-btn').forEach((btn) => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            // Фильтры и поиск
+            document.querySelectorAll('.filter-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    activeFilter = btn.dataset.filter;
+                    document.querySelectorAll('.filter-btn').forEach((b) => {
+                        b.className = b === btn
+                            ? 'filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-skysoft-500 text-white transition'
+                            : 'filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-skysoft-50 text-skysoft-700 hover:bg-skysoft-100 transition';
+                    });
+                    renderAlphabet();
+                });
+            });
+            document.getElementById('letterSearch').addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                renderAlphabet();
+            });
+
+            // Модальное окно буквы
+            document.getElementById('closeLetterModalBtn').addEventListener('click', () => {
+                const m = document.getElementById('letterModal');
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            });
+            document.getElementById('modalSpeakBtn').addEventListener('click', () => speakLetter(activeModalLetter));
+            document.getElementById('modalToggleLearnedBtn').addEventListener('click', () => {
+                if (activeModalLetter) toggleLearned(activeModalLetter.id);
+            });
+            document.getElementById('modalOpenElinaSecretBtn').addEventListener('click', () => triggerElinaEasterEgg(true));
+            document.getElementById('modalGlyph').addEventListener('click', () => {
+                if (!activeModalLetter || activeModalLetter.id !== 7) return;
+                modalGlyphTapCount += 1;
+                clearTimeout(modalGlyphTapTimer);
+                if (modalGlyphTapCount >= 3) {
+                    modalGlyphTapCount = 0;
+                    triggerElinaEasterEgg(true);
+                } else {
+                    modalGlyphTapTimer = setTimeout(() => { modalGlyphTapCount = 0; }, 1100);
+                }
+            });
+            document.getElementById('modalWriteBtn').addEventListener('click', () => {
+                if (!activeModalLetter) return;
+                stencilText = `${activeModalLetter.upper} ${activeModalLetter.lower}`;
+                document.getElementById('letterModal').classList.add('hidden');
+                document.getElementById('letterModal').classList.remove('flex');
+                switchTab('writing');
+                redrawCanvas();
+            });
+
+            // Пропись: инструменты
+            document.querySelectorAll('.color-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    penColor = btn.dataset.color;
+                    document.querySelectorAll('.color-btn').forEach((b) => b.classList.remove('ring-2', 'ring-offset-2', 'ring-skysoft-400'));
+                    btn.classList.add('ring-2', 'ring-offset-2', 'ring-skysoft-400');
+                });
+            });
+            document.getElementById('penSize').addEventListener('input', (e) => {
+                penSize = Number(e.target.value) || 12;
+            });
+            document.getElementById('toggleGuideBtn').addEventListener('click', (e) => {
+                showGuide = !showGuide;
+                e.target.textContent = `Трафарет: ${showGuide ? 'ВКЛ' : 'ВЫКЛ'}`;
+                redrawCanvas();
+            });
+            document.getElementById('undoStrokeBtn').addEventListener('click', () => {
+                strokes.pop();
+                redrawCanvas();
+            });
+            document.getElementById('clearCanvasBtn').addEventListener('click', () => {
+                strokes = [];
+                redrawCanvas();
+            });
+            document.getElementById('stencilElinaBtn').addEventListener('click', () => {
+                stencilText = 'Էլինա';
+                redrawCanvas();
+                showToast('Трафарет «Էլինա» включён', '✨');
+            });
+            document.getElementById('speakStencilBtn').addEventListener('click', () => {
+                const firstChar = stencilText.trim()[0];
+                const found = ALPHABET.find((a) => a.upper === firstChar || a.lower === firstChar) || ALPHABET[0];
+                speakLetter(found);
+            });
+
+            // Тренажёр
+            document.querySelectorAll('.quiz-mode-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    quizMode = btn.dataset.mode;
+                    document.querySelectorAll('.quiz-mode-btn').forEach((b) => {
+                        b.className = b === btn
+                            ? 'quiz-mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-skysoft-500 text-white transition'
+                            : 'quiz-mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-skysoft-50 text-skysoft-700 transition';
+                    });
+                    nextQuizQuestion();
+                });
+            });
+            document.getElementById('quizReplaySoundBtn').addEventListener('click', () => {
+                if (currentQuizTarget) speakLetter(currentQuizTarget);
+            });
+            document.getElementById('restartQuizBtn').addEventListener('click', () => {
+                quizScore = 0;
+                quizStreak = 0;
+                quizCount = 0;
+                document.getElementById('quizScore').textContent = '0';
+                document.getElementById('quizStreak').textContent = '0';
+                document.getElementById('quizCount').textContent = '0';
+                nextQuizQuestion();
+                showToast('Тренажёр перезапущен', '🔄');
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            bindEvents();
+            initCanvas();
+            renderAlphabet();
+            renderFlashcards();
+            updateMotivationUI();
+            nextQuizQuestion();
+        });
+    </script>
+</body>
+</html>
